@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Skyline Residence — Voice-Guided 360° Tour</title>
+
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.css" />
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: "Helvetica Neue", "Segoe UI", Arial, sans-serif;
+      background: #0b0e14;
+    }
+
+    /* Fullscreen 360 viewer */
+    #tour-viewer {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    /* Top brand bar */
+    .brand-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 28px;
+      background: linear-gradient(to bottom, rgba(6, 8, 12, 0.75), rgba(6, 8, 12, 0));
+      color: #f5f2ea;
+      z-index: 20;
+      pointer-events: none;
+    }
+
+    .brand-bar h1 {
+      font-size: 17px;
+      font-weight: 600;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+    }
+
+    .brand-bar .room-chip {
+      font-size: 13px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      padding: 8px 18px;
+      border: 1px solid rgba(212, 180, 106, 0.55);
+      border-radius: 999px;
+      background: rgba(10, 12, 18, 0.55);
+      color: #d4b46a;
+      backdrop-filter: blur(6px);
+    }
+
+    /* Bottom voice dashboard */
+    .dashboard {
+      position: fixed;
+      left: 50%;
+      bottom: 28px;
+      transform: translateX(-50%);
+      width: min(680px, calc(100vw - 32px));
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      padding: 18px 24px;
+      border-radius: 22px;
+      background: rgba(12, 15, 22, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      z-index: 30;
+    }
+
+    /* Microphone button */
+    #mic-button {
+      flex: 0 0 auto;
+      width: 76px;
+      height: 76px;
+      border-radius: 50%;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #d4b46a, #a8853c);
+      color: #14110a;
+      transition: transform 0.15s ease, box-shadow 0.3s ease;
+      box-shadow: 0 6px 22px rgba(212, 180, 106, 0.35);
+    }
+
+    #mic-button:hover:not(:disabled) {
+      transform: scale(1.05);
+    }
+
+    #mic-button:disabled {
+      cursor: not-allowed;
+      filter: grayscale(0.55) brightness(0.8);
+    }
+
+    #mic-button svg {
+      width: 32px;
+      height: 32px;
+      fill: currentColor;
+    }
+
+    #mic-button.listening {
+      background: linear-gradient(135deg, #e5484d, #b3232a);
+      color: #fff;
+      animation: pulse 1.4s ease-out infinite;
+    }
+
+    #mic-button.thinking {
+      background: linear-gradient(135deg, #4c6ef5, #364fc7);
+      color: #fff;
+      animation: pulse 2.2s ease-out infinite;
+    }
+
+    @keyframes pulse {
+      0%   { box-shadow: 0 0 0 0 rgba(229, 72, 77, 0.45); }
+      70%  { box-shadow: 0 0 0 22px rgba(229, 72, 77, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(229, 72, 77, 0); }
+    }
+
+    .dashboard-text {
+      flex: 1 1 auto;
+      min-width: 0;
+      color: #f5f2ea;
+    }
+
+    #status-text {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: #d4b46a;
+      margin-bottom: 6px;
+    }
+
+    #transcript-text {
+      font-size: 15px;
+      line-height: 1.5;
+      color: rgba(245, 242, 234, 0.92);
+      max-height: 68px;
+      overflow-y: auto;
+      overflow-wrap: break-word;
+    }
+
+    #transcript-text .placeholder {
+      color: rgba(245, 242, 234, 0.45);
+      font-style: italic;
+    }
+
+    /* Hide Pannellum's default load button styling clash */
+    .pnlm-load-button {
+      border-radius: 12px;
+    }
+
+    @media (max-width: 520px) {
+      .brand-bar h1 { font-size: 13px; letter-spacing: 2px; }
+      #mic-button { width: 62px; height: 62px; }
+      #mic-button svg { width: 26px; height: 26px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- 360° panorama viewport -->
+  <div id="tour-viewer"></div>
+
+  <!-- Top brand overlay -->
+  <header class="brand-bar">
+    <h1>Skyline Residence</h1>
+    <span class="room-chip" id="room-chip">Living Room</span>
+  </header>
+
+  <!-- Voice control dashboard -->
+  <div class="dashboard">
+    <button id="mic-button" type="button" aria-label="Tap to speak">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/>
+      </svg>
+    </button>
+    <div class="dashboard-text">
+      <div id="status-text">Tap to Speak</div>
+      <div id="transcript-text"><span class="placeholder">Ask me anything — “Take me to the kitchen”, “Tell me about the living room”…</span></div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

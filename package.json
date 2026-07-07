@@ -1,0 +1,26 @@
+{
+  "name": "voice-property-tour",
+  "version": "1.0.0",
+  "description": "Voice-activated 360° virtual property tour with Gemini intent parsing and Sarvam AI text-to-speech",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": [
+    "webxr",
+    "pannellum",
+    "gemini",
+    "sarvam",
+    "voice",
+    "virtual-tour"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "@google/generative-ai": "^0.21.0",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2"
+  }
+}
